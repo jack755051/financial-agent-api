@@ -1,5 +1,5 @@
 import { Controller, Post } from '@nestjs/common';
-import { ApiResponse } from 'src/common/interfaces'; // 確保引入路徑正確
+import type { ApiResponse } from 'src/common/interfaces'; // 確保引入路徑正確
 import { AiStockService } from './ai-stock.service';
 
 @Controller('ai-stock')

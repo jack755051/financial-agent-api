@@ -1,30 +1,40 @@
 import { InjectRedis } from '@nestjs-modules/ioredis';
-import { Injectable } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import { AxiosError } from 'axios';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import Redis from 'ioredis';
-import { firstValueFrom } from 'rxjs';
-import { FinmindApiError, FinmindLoginResponse } from 'src/common/interfaces';
 
 @Injectable()
-export class AiStockService {
+export class AiStockService implements OnApplicationBootstrap {
   // 定義一個內部預設值，如果 ENV 沒設就用這個 (24小時)
   private readonly DEFAULT_TTL = 86400;
 
-  constructor(
-    @InjectRedis() private readonly redis: Redis,
-    private readonly httpService: HttpService,
-  ) {}
+  constructor(@InjectRedis() private readonly redis: Redis) {}
+
+  async onApplicationBootstrap(): Promise<void> {
+    if (!this.hasFinMindToken()) {
+      console.warn(
+        '[Startup] 略過 FinMind Token 初始化，缺少 FINMIND_API_TOKEN',
+      );
+      return;
+    }
+
+    try {
+      await this.getFinMindToken();
+      console.log('[Startup] FinMind Token 初始化完成');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'unknown error';
+      console.error('[Startup] FinMind Token 初始化失敗:', message);
+    }
+  }
 
   async getFinMindToken(): Promise<string> {
-    // 1. 從 ENV 拿 Key 名稱與 TTL
     const redisKey = process.env.FINMIND_REDIS_KEY || 'finmind:token';
-    const baseUrl =
-      process.env.FINMIND_BASEURL || 'https://api.finmindtrade.com/api/v4';
     const tokenTtl = process.env.FINMIND_TOKEN_TTL || this.DEFAULT_TTL;
-
-    // 2. 轉型 TTL：字串轉整數，如果失敗則用預設值
     const ttl = parseInt(tokenTtl.toString(), 10) || this.DEFAULT_TTL;
+    const token = process.env.FINMIND_API_TOKEN?.trim();
+
+    if (!token) {
+      throw new Error('缺少 FinMind Token 設定：請確認 FINMIND_API_TOKEN');
+    }
 
     const cachedToken = await this.redis.get(redisKey);
     if (cachedToken) {
@@ -32,37 +42,12 @@ export class AiStockService {
       return cachedToken;
     }
 
-    console.log('[API] Redis 沒資料，準備登入 FinMind...');
-    const url = `${baseUrl}/login`;
-    const payload = {
-      user_id: process.env.FINMIND_USER_ID,
-      password: process.env.FINMIND_PASSWORD,
-    };
+    console.log('[API] Redis 沒資料，準備初始化 FinMind Token...');
+    await this.redis.set(redisKey, token, 'EX', ttl);
+    return token;
+  }
 
-    try {
-      const response = await firstValueFrom(
-        this.httpService.post<FinmindLoginResponse>(url, payload),
-      );
-      const data = response.data;
-
-      if (data.status !== 200) {
-        throw new Error(`FinMind 錯誤: ${data.msg}`);
-      }
-
-      const newToken = data.token;
-
-      // 3. 存入 Redis，使用解析後的 ttl
-      await this.redis.set(redisKey, newToken, 'EX', ttl);
-
-      return newToken;
-    } catch (error) {
-      const err = error as AxiosError | FinmindApiError | Error;
-      const errorMessage =
-        ('response' in err && err.response?.data) ||
-        ('message' in err && err.message) ||
-        'unknown error';
-      console.error('FinMind 登入失敗:', errorMessage);
-      throw error;
-    }
+  private hasFinMindToken(): boolean {
+    return Boolean(process.env.FINMIND_API_TOKEN?.trim());
   }
 }
