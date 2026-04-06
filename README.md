@@ -1,98 +1,75 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 📈 Financial Agent API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+這是一個基於 **NestJS** 與 **LangChain** 構建的 AI 財經助理後端服務。
+透過整合 **DeepSeek** 大語言模型與自訂工具 (如 Yahoo Finance 爬蟲)，為前端提供即時的財經新聞分析與投資情緒摘要。
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 🛠️ 技術棧 (Tech Stack)
 
-## Description
+- **框架:** [NestJS](https://nestjs.com/) (TypeScript)
+- **AI 整合:** LangChain (`@langchain/openai`, `@langchain/core`)
+- **大語言模型:** DeepSeek (模型: `deepseek-chat`)
+- **資料庫:** PostgreSQL + `pgvector` (支援未來 RAG 向量檢索)
+- **快取系統:** Redis
+- **資料來源:** `yahoo-finance2`
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 📂 專案結構 (Project Structure)
 
-## Project setup
+\`\`\`text
+financial-agent-api/
+├── docs/
+│   └── charlie-ai-protocols/   # (Git Submodule) AI 提示詞與知識庫協議
+├── src/
+│   ├── ai-analysis/            # 核心模組：AI 財經分析 API
+│   ├── tools/                  # AI 工具箱 (如：新聞爬蟲、財報抓取)
+│   └── types/                  # 全域共用型別 (Interfaces / DTOs)
+├── docker-compose.yml          # 基礎設施部署腳本
+└── .env                        # 環境變數 (需自行建立)
+\`\`\`
 
-```bash
-$ npm install
-```
+## 🚀 快速開始 (Getting Started)
 
-## Compile and run the project
+### 1. 系統要求
+- Node.js (v18+)
+- Docker & Docker Compose
+- DeepSeek API Key
 
-```bash
-# development
-$ npm run start
+### 2. 環境變數設定
+在根目錄建立 `.env` 檔案，並填入以下資訊：
+\`\`\`env
+DEEPSEEK_API_KEY="sk-你的_API_KEY"
+DEEPSEEK_BASE_URL="https://api.deepseek.com/v1"
+\`\`\`
 
-# watch mode
-$ npm run start:dev
+### 3. 安裝依賴與子模組
+\`\`\`bash
+# 安裝 Node 套件
+npm install
 
-# production mode
-$ npm run start:prod
-```
+# 初始化並更新 AI 協議知識庫 (Submodule)
+git submodule update --init --recursive
+\`\`\`
 
-## Run tests
+### 4. 啟動基礎設施 (Database & Redis)
+\`\`\`bash
+docker compose up -d
+\`\`\`
 
-```bash
-# unit tests
-$ npm run test
+### 5. 啟動開發伺服器
+\`\`\`bash
+npm run start:dev
+\`\`\`
 
-# e2e tests
-$ npm run test:e2e
+伺服器將於 \`http://localhost:3000\` 啟動。
 
-# test coverage
-$ npm run test:cov
-```
+## 📡 API 測試 (Endpoints)
 
-## Deployment
+### `POST /ai-analysis/news`
+分析特定股票的最新新聞。
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+**Request Body:**
+\`\`\`json
+{
+  "ticker": "2330.TW",
+  "amount": 3
+}
+\`\`\`
