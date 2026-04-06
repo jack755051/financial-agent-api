@@ -1,5 +1,5 @@
-import { Controller, Post } from '@nestjs/common';
-import type { ApiResponse } from 'src/common/interfaces'; // 確保引入路徑正確
+import { Controller, Get, Post } from '@nestjs/common';
+import type { ApiResponse, IStockList } from 'src/common/interfaces'; // 確保引入路徑正確
 import { AiStockService } from './ai-stock.service';
 
 @Controller('ai-stock')
@@ -19,6 +19,18 @@ export class AiStockController {
       data: {
         token: token,
       },
+    };
+  }
+
+  @Get('stock-list')
+  async GetStockList(): Promise<ApiResponse<IStockList>> {
+    const rawStockList = await this.aiStockService.getStockList();
+
+    return {
+      code: 0,
+      success: true,
+      message: 'FinMind 認證成功',
+      data: rawStockList,
     };
   }
 }

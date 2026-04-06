@@ -24,3 +24,11 @@ export interface FinmindRawTicker {
   exchange?: string;
   quoteType?: string;
 }
+
+export interface IStockList {
+  industry_category: string; // 產業別
+  stock_id: string; // 股票代碼
+  stock_name: string; // 股票名稱
+  type: string; // 市場別
+  date: string; //更新日期
+}
