@@ -1,0 +1,6 @@
+[submodule "charlie-ai-protocols"]
+	path = charlie-ai-protocols
+	url = https://github.com/jack755051/charlie-ai-protocols.git
+[submodule "docs/charlie-ai-protocols"]
+	path = docs/charlie-ai-protocols
+	url = https://github.com/jack755051/charlie-ai-protocols.git
