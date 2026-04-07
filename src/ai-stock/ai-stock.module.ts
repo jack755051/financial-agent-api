@@ -5,9 +5,10 @@ import { AiStockService } from './ai-stock.service';
 import { StockList } from './entities/stock-list.entity';
 import { HttpModule } from '@nestjs/axios';
 import { AiStockController } from './ai-stock.controller';
+import { FinmindModule } from 'src/finmind/finmind.module';
 
 @Module({
-  imports: [HttpModule, TypeOrmModule.forFeature([StockList])],
+  imports: [HttpModule, FinmindModule, TypeOrmModule.forFeature([StockList])],
   controllers: [AiStockController],
   providers: [AiStockService],
 })
