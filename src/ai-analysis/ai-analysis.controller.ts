@@ -1,6 +1,6 @@
 import { Controller, Get, Query, BadRequestException } from '@nestjs/common';
-import { AiAnalysisMessages } from 'src/messages';
 import { AiAnalysisService } from './ai-analysis.service';
+import { AiAnalysisMessages } from '../messages';
 
 @Controller('ai-analysis')
 export class AiAnalysisController {

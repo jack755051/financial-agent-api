@@ -2,10 +2,12 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import Redis from 'ioredis';
-import { Method, isAxiosError } from 'axios'; // 👈 新增 isAxiosError
+import { Method, isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 
-// 定義乾淨的 Query 參數型別，拒絕 any
+// 如果你的別名已經設定成功，可以使用 '@messages'，否則請保持這個相對路徑
+import { FinmindMessages } from '../messages/index';
+
 type RequestParams = Record<string, string | number | boolean | undefined>;
 
 @Injectable()
@@ -19,26 +21,20 @@ export class FinmindApiClient implements OnApplicationBootstrap {
     @InjectRedis() private readonly redis: Redis,
   ) {}
 
-  // ==========================================
-  // 生命週期：啟動時自動初始化 Token
-  // ==========================================
   async onApplicationBootstrap(): Promise<void> {
     if (!this.hasFinMindToken()) {
-      console.warn('[FinmindClient] 略過 Token 初始化，缺少 FINMIND_API_TOKEN');
+      console.warn(FinmindMessages.LOGS.SKIP_TOKEN_INIT);
       return;
     }
     try {
       await this.getFinMindToken();
-      console.log('[FinmindClient] Token 初始化完成');
+      console.log(FinmindMessages.LOGS.TOKEN_INIT_SUCCESS);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : '未知錯誤';
-      console.error('[FinmindClient] Token 初始化失敗:', message);
+      console.error(`${FinmindMessages.LOGS.TOKEN_INIT_FAILED} ${message}`);
     }
   }
 
-  // ==========================================
-  // Token 管理邏輯
-  // ==========================================
   private hasFinMindToken(): boolean {
     return Boolean(process.env.FINMIND_API_TOKEN?.trim());
   }
@@ -49,7 +45,7 @@ export class FinmindApiClient implements OnApplicationBootstrap {
     const ttl = parseInt(tokenTtl.toString(), 10) || this.DEFAULT_TTL;
     const token = process.env.FINMIND_API_TOKEN?.trim();
 
-    if (!token) throw new Error('缺少 FINMIND_API_TOKEN');
+    if (!token) throw new Error(FinmindMessages.ERRORS.MISSING_ENV_TOKEN);
 
     const cachedToken = await this.redis.get(redisKey);
     if (cachedToken) return cachedToken;
@@ -58,10 +54,6 @@ export class FinmindApiClient implements OnApplicationBootstrap {
     return token;
   }
 
-  // ==========================================
-  // 公開方法 (Public API)
-  // T: 回傳資料型別, D: 傳送資料型別
-  // ==========================================
   async get<T>(path: string, params?: RequestParams): Promise<T> {
     return this.sendRequest<T>('GET', path, { params });
   }
@@ -82,9 +74,6 @@ export class FinmindApiClient implements OnApplicationBootstrap {
     return this.sendRequest<T>('DELETE', path, { params });
   }
 
-  // ==========================================
-  // 核心邏輯 (Private Method)
-  // ==========================================
   private async sendRequest<T, D = unknown>(
     method: Method,
     path: string,
@@ -93,15 +82,15 @@ export class FinmindApiClient implements OnApplicationBootstrap {
     const url = `${this.baseUrl}${path}`;
     const token = await this.getFinMindToken();
 
-    // 這裡我們明確定義 finalParams 的結構，消除 Unsafe assignment
     const finalParams: RequestParams = {
       ...options.params,
       token,
     };
 
     try {
+      // 這裡刻意讓 request 接收 unknown，因為我們要自己剝離外層，不能直接套用 T
       const response = await firstValueFrom(
-        this.httpService.request<T>({
+        this.httpService.request<unknown>({
           method,
           url,
           data: options.data,
@@ -109,37 +98,35 @@ export class FinmindApiClient implements OnApplicationBootstrap {
         }),
       );
 
-      // 嚴格型別檢查 FinMind 專屬的 200 錯誤狀態
-      // 將 response.data 視為一個不知名但以字串為 key 的物件來進行安全檢查
       const resData = response.data as Record<string, unknown>;
 
       if (typeof resData.status === 'number' && resData.status !== 200) {
         const errorMsg =
-          typeof resData.msg === 'string' ? resData.msg : 'API 內部錯誤';
+          typeof resData.msg === 'string'
+            ? resData.msg
+            : FinmindMessages.ERRORS.API_INTERNAL_ERROR;
         throw new Error(errorMsg);
       }
 
-      return response.data;
+      // 🔥 關鍵解法：直接剝去 { msg, status } 外衣，只回傳裡面的 data 屬性並斷言為泛型 T
+      return resData.data as T;
     } catch (error: unknown) {
-      // 1. 如果是 Axios 丟出的網路錯誤
       if (isAxiosError(error)) {
-        // 安全地提取 Axios 錯誤裡面的 response data (符合嚴格換行排版)
         const axiosData = error.response?.data as
           | Record<string, unknown>
           | undefined;
-
         const msg =
           typeof axiosData?.msg === 'string' ? axiosData.msg : error.message;
-        throw new Error(`第三方 API 請求失敗: ${msg}`);
+        throw new Error(`${FinmindMessages.ERRORS.API_REQUEST_FAILED}: ${msg}`);
       }
 
-      // 2. 如果是我們自己上方 throw 出來的 Error (例如 status !== 200)
       if (error instanceof Error) {
-        throw new Error(`第三方 API 請求失敗: ${error.message}`);
+        throw new Error(
+          `${FinmindMessages.ERRORS.API_REQUEST_FAILED}: ${error.message}`,
+        );
       }
 
-      // 3. 終極保底處理
-      throw new Error('第三方 API 請求發生未知的錯誤');
+      throw new Error(FinmindMessages.ERRORS.UNKNOWN_ERROR);
     }
   }
 }

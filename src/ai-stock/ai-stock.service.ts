@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { FinmindApiClient } from '../finmind/finmind-api.client';
-import { IStockList } from 'src/common/interfaces';
+import { FinmindStockListItem } from '../common/interfaces';
 
 @Injectable()
 export class AiStockService {
@@ -11,8 +11,8 @@ export class AiStockService {
    * 所有的 Token 注入、URL 拼接與錯誤處理都已經由 FinmindApiClient 接管。
    * @returns FinMind 回傳的股票清單資料
    */
-  async getStockList(): Promise<IStockList> {
-    return this.finmindClient.get<IStockList>('/data', {
+  async getStockList(): Promise<FinmindStockListItem[]> {
+    return this.finmindClient.get<FinmindStockListItem[]>('/data', {
       dataset: 'TaiwanStockInfo',
     });
   }

@@ -1,4 +1,4 @@
-import { FinmindRawTicker, TickerQuoteResponse } from 'src/common/interfaces';
+import { FinmindRawTicker, TickerQuoteResponse } from '../common/interfaces';
 
 export class TickerMapper {
   static toClient(raw: FinmindRawTicker): TickerQuoteResponse {

@@ -1,4 +1,4 @@
-export interface finmindLoginRequest {
+export interface FinmindLoginRequest {
   user_id: string;
   password: string;
 }
@@ -25,10 +25,10 @@ export interface FinmindRawTicker {
   quoteType?: string;
 }
 
-export interface IStockList {
+export interface FinmindStockListItem {
   industry_category: string; // 產業別
   stock_id: string; // 股票代碼
   stock_name: string; // 股票名稱
   type: string; // 市場別
-  date: string; //更新日期
+  date: string; // 更新日期
 }

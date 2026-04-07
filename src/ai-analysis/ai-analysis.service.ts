@@ -1,14 +1,17 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { TickerQuoteResponse } from 'src/common/interfaces/ai-analysis.interface';
-import { ApiResponse } from 'src/common/interfaces/api-response.interface';
-import { AiAnalysisMessages } from 'src/messages'; // 確認你的路徑是否正確
 import YahooFinance from 'yahoo-finance2'; // 改回大寫開頭的 Class 引入
+import { ApiResponse, TickerQuoteResponse } from '../common/interfaces';
+import { AiAnalysisMessages } from '../messages';
 
 // 依照 TypeScript 的要求，建立一個實例
 const yahooFinance = new YahooFinance();
 
 @Injectable()
 export class AiAnalysisService {
+  /**
+   * 根據使用者輸入的關鍵字查詢 Yahoo Finance 股票候選清單。
+   * 會先呼叫搜尋 API，再將結果轉成系統前端可直接使用的標準回應格式。
+   */
   async lookupTicker(keyword: string) {
     try {
       const encodedKeyword = encodeURIComponent(keyword);
